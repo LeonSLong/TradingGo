@@ -1,0 +1,19 @@
+# Local runtime data and generated caches
+.runtime/
+__pycache__/
+*.py[cod]
+/data/
+/bin/data/
+/logs/
+/signals/
+
+# Local editor and OS files
+.env
+.venv/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

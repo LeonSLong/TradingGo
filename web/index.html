@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TradingGo · A股交易工作台</title>
+<link rel="icon" type="image/x-icon" href="icon.ico">
+<link rel="shortcut icon" href="icon.ico">
+<link rel="apple-touch-icon" href="icon.ico">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- 顶栏 -->
+<header class="topbar">
+  <button class="brand" id="brandBtn" title="主菜单">
+    <span class="brand-dot">🔴</span>
+    <span class="brand-name">TradingGo</span>
+    <span class="brand-sub">A股交易工作台</span>
+  </button>
+  <div class="topbar-right">
+    <button class="icon-btn" id="btnFullscreen" title="退出全屏">
+      <i data-icon="fullscreen"></i>
+    </button>
+  </div>
+</header>
+
+<!-- 工具栏 -->
+<div class="toolbar">
+  <button class="symbol-chip" id="symbolChip" title="点一下展开/收起自选">
+    <span id="symbolName">上证指数</span>
+    <span class="code" id="symbolCode">000001.SH</span>
+    <i data-icon="chevron-down" class="chip-chev"></i>
+  </button>
+  <button class="icon-btn" id="btnStar" data-icon="star" title="加入自选"></button>
+  <span class="sep"></span>
+  <button class="icon-btn" data-icon="refresh" title="刷新" data-toast="已刷新"></button>
+  <span class="sep"></span>
+
+  <div class="seg" id="periodSeg">
+    <button data-period="分时">分时</button>
+    <button data-period="1分" class="active">1分</button>
+    <button data-period="5分">5分</button>
+    <button data-period="15分">15分</button>
+    <button data-period="1小时">1小时</button>
+    <button data-period="日线">日线</button>
+    <button data-period="周线">周线</button>
+  </div>
+
+  <span class="sep"></span>
+  <button class="tool-btn push-right" id="btnIndicator"><i data-icon="indicator"></i><span>指标</span></button>
+</div>
+
+<!-- 主区 -->
+<main class="workspace">
+
+  <!-- 左：画图工具条（点左下角那个按钮展开/收起） -->
+  <nav class="drawbar" id="drawbar">
+    <button class="draw-btn active" data-tool="cursor" data-icon="cursor" title="光标"></button>
+    <button class="draw-btn" data-tool="trend" data-icon="trend" title="趋势线"></button>
+    <button class="draw-btn" data-tool="channel" data-icon="channel" title="通道"></button>
+    <button class="draw-btn" data-tool="fib" data-icon="fib" title="斐波那契"></button>
+    <button class="draw-btn" data-tool="shape" data-icon="shape" title="形状"></button>
+    <button class="draw-btn" data-tool="brush" data-icon="brush" title="笔刷"></button>
+    <button class="draw-btn" data-tool="text" data-icon="text" title="文本"></button>
+    <button class="draw-btn" data-tool="measure" data-icon="measure" title="测量"></button>
+    <button class="draw-btn" data-tool="pattern" data-icon="pattern" title="形态"></button>
+
+    <div class="drawbar-bottom">
+      <button class="draw-btn" data-icon="eye" title="隐藏/显示绘图" data-toggle="drawings"></button>
+      <button class="draw-btn" id="btnDrawManager" data-icon="layers" title="绘图管理"></button>
+    </div>
+  </nav>
+
+  <!-- 中：图 -->
+  <section class="chart-pane">
+    <div class="ohlc" id="ohlc"></div>
+    <canvas id="chart"></canvas>
+    <canvas id="minuteCanvas" hidden></canvas>
+    <aside class="depth-pane" id="depthPane" hidden>
+      <div class="dp-quote">
+        <span class="dq-name" id="depthName">--</span>
+        <span class="dq-price" id="depthNow">--</span>
+        <span class="dq-chg" id="depthChg">--</span>
+      </div>
+      <div class="dp-book">
+        <div id="depthAsks"></div>
+        <div id="depthBids"></div>
+      </div>
+      <div class="dp-head"><span>成交明细</span><span class="dp-unit">手</span></div>
+      <div class="dp-ticks" id="depthTicks"></div>
+    </aside>
+    <div class="chart-tag" id="chartTag">示意数据</div>
+  </section>
+</main>
+
+<!-- 自选抽屉：点左上角「🔴 TradingGo」向下展开，一直到底边 -->
+<aside class="drawer wd" id="watchDrawer" hidden>
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title">自选 <span class="count" id="watchCount">0</span></div>
+      <div class="panel-actions">
+        <button class="mini-btn undo" id="undoChip" hidden title="恢复刚才删掉的股票">
+          <i data-icon="undo"></i><span id="undoText">撤销</span>
+        </button>
+      </div>
+    </div>
+    <div class="search-box">
+      <i data-icon="search"></i>
+      <input id="watchSearch" type="text" placeholder="代码 / 名称 / 拼音，回车加自选">
+      <div class="search-drop" id="searchDrop" hidden></div>
+    </div>
+    <div class="wl-head">
+      <span class="col-name" data-sort="name">名称</span>
+      <span data-sort="price">现价</span>
+      <span data-sort="chg">涨跌幅</span>
+      <span>涨跌额</span>
+      <span>换手</span>
+      <span>振幅</span>
+    </div>
+    <div class="wl-list" id="watchList"></div>
+  </div>
+</aside>
+
+<!-- 底栏 -->
+<footer class="statusbar">
+  <div class="status-main">
+    <button class="status-tool" id="btnDrawToggle" data-icon="trend" title="画图工具"></button>
+    <div class="status-left idx-bar" id="indexBar"></div>
+  </div>
+  <div class="status-right">
+    <span class="market-clock" id="marketClock"></span>
+    <span class="zone" id="srcZone"><i class="dot ok"></i><span id="dataState">连接中…</span></span>
+  </div>
+</footer>
+
+<!-- ---------------- 浮层 ---------------- -->
+
+<!-- 指数缩略图（鼠标停在底栏指数上时浮出来） -->
+<div class="idx-tip" id="idxTip" hidden>
+  <div class="idx-tip-head">
+    <span id="idxTipName"></span>
+    <b id="idxTipPrice">…</b>
+    <em id="idxTipPct"></em>
+  </div>
+  <canvas id="idxTipCanvas"></canvas>
+  <div class="idx-tip-breadth" id="idxTipBreadth">
+    <span class="up" id="idxTipUp">涨 --</span>
+    <span class="flat" id="idxTipFlat">平 --</span>
+    <span class="down" id="idxTipDown">跌 --</span>
+  </div>
+  <canvas id="idxTipBars"></canvas>
+</div>
+
+<!-- K线十字光标跟随的信息窗 -->
+<div class="kline-tip" id="klineTip" hidden></div>
+
+<!-- 指数今日分时 -->
+<div class="overlay" id="idxOverlay" hidden>
+  <div class="modal idx-modal">
+    <div class="modal-head">
+      <div class="modal-title" id="idxTitle">今日分时</div>
+      <div class="modal-actions">
+        <button class="icon-btn" data-icon="close" data-close></button>
+      </div>
+    </div>
+    <div class="modal-body idx-body">
+      <div class="idx-quote" id="idxQuote"></div>
+      <canvas id="idxCanvas"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- 指标 -->
+<div class="overlay" id="indicatorOverlay" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">技术指标</div>
+      <div class="modal-actions">
+        <button class="icon-btn" data-icon="close" data-close></button>
+      </div>
+    </div>
+    <div class="modal-search">
+      <i data-icon="search"></i>
+      <input type="text" placeholder="搜索指标名称、类型、拼音…">
+    </div>
+    <div class="modal-body">
+      <div class="ind-cats" id="indCats"></div>
+      <div class="ind-list" id="indList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 退出确认 -->
+<div class="overlay" id="quitOverlay" hidden>
+  <div class="modal narrow">
+    <div class="modal-head">
+      <div class="modal-title">退出</div>
+      <div class="modal-actions">
+        <button class="icon-btn" data-icon="close" id="quitCancel"></button>
+      </div>
+    </div>
+    <div class="modal-body ths-login">
+      <p class="ths-msg">确定退出 TradingGo 吗？</p>
+      <div class="ths-acts">
+        <button class="mini-btn" id="quitCancel2">取消</button>
+        <button class="mini-btn danger" id="quitOk">退出</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 主菜单：点左上角 🔴 TradingGo 向下展开，一直到底边 -->
+<aside class="drawer mm" id="mainMenu" hidden>
+
+  <!-- 一级 -->
+  <div class="mm-view" id="mmHome">
+    <div class="mm-list">
+      <button class="mm-item" data-mm="settings">
+        <span class="mm-name">图表设置</span>
+        <i data-icon="chevron-right" class="mm-chev"></i>
+      </button>
+      <button class="mm-item" data-toast="快捷键还没做">
+        <span class="mm-name">快捷键</span>
+      </button>
+      <button class="mm-item" data-toast="帮助文档还没写">
+        <span class="mm-name">帮助</span>
+      </button>
+      <button class="mm-item" id="mmReload">
+        <span class="mm-name">重开界面</span>
+      </button>
+      <div class="mm-sep"></div>
+      <button class="mm-item danger" id="mmQuit">
+        <span class="mm-name">退出程序</span>
+      </button>
+    </div>
+    <div class="mm-foot">TradingGo · 本地版</div>
+  </div>
+
+  <!-- 二级：图表设置 -->
+  <div class="mm-view" id="mmSettings" hidden>
+    <div class="mm-head">
+      <button class="mm-back" id="mmBack"><i data-icon="chevron-left"></i><span>返回</span></button>
+      <span class="mm-title">图表设置</span>
+    </div>
+    <div class="mm-scroll">
+      <div class="sec-title">坐标与网格</div>
+      <div class="field">
+        <span class="label">坐标类型</span>
+        <div class="seg small" id="axisSeg">
+          <button class="active" data-axis="linear">线性</button>
+          <button data-axis="log">对数</button>
+          <button data-axis="pct">百分比</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">网格线</span>
+        <label class="switch"><input type="checkbox" id="setGrid" checked><i></i></label>
+      </div>
+      <div class="field">
+        <span class="label">分钟图最多加载</span>
+        <div class="seg small"><button>2,000</button><button class="active">5,000</button><button>10,000</button></div>
+      </div>
+
+      <div class="sec-title">图上显示</div>
+      <div class="checks">
+        <label><input type="checkbox" id="setCross" checked> 十字光标</label>
+        <label><input type="checkbox" id="setFloat" checked> 悬浮信息</label>
+        <label><input type="checkbox" id="setVolume"> 成交量</label>
+        <label><input type="checkbox" id="setAxis" checked> 坐标轴刻度</label>
+        <label><input type="checkbox" id="setPriceLine" checked> 现价线</label>
+        <label><input type="checkbox" id="setCountdown" checked> K线倒计时</label>
+        <label><input type="checkbox" id="setHighLow" checked> 最高最低价</label>
+        <label><input type="checkbox" id="setGap"> 跳空缺口</label>
+        <label><input type="checkbox" id="setHollow"> 空心K线</label>
+        <label><input type="checkbox" id="setLimit"> 涨跌停坐标</label>
+      </div>
+      <div class="checks-note">「涨跌停坐标」只影响分时图：打开后把涨停到跌停的整个区间都画出来。</div>
+
+      <div class="sec-title">K线配色</div>
+      <div class="schemes" id="schemes">
+        <button class="scheme active" data-scheme="cn"><i class="sw cn"></i><span>A股标准</span></button>
+        <button class="scheme" data-scheme="intl"><i class="sw intl"></i><span>国际标准</span></button>
+        <button class="scheme" data-scheme="blue"><i class="sw blue"></i><span>蓝橙方案</span></button>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- 绘图管理 -->
+<aside class="drawer small" id="drawManager" hidden>
+  <div class="drawer-head">
+    <div class="modal-title">绘图管理</div>
+    <button class="icon-btn" data-icon="close" data-close></button>
+  </div>
+  <div class="drawer-body">
+    <div class="draw-tip">按住 <b>Shift</b> 在图上拖动 = 画一条线段。右键点线段 = 删掉它。</div>
+    <div class="draw-list" id="drawList"></div>
+    <div class="empty" id="drawEmpty">当前图上还没有画线。</div>
+    <div class="draw-foot">
+      <button class="mini-btn danger" id="drawClear">清空本图所有画线</button>
+    </div>
+
+  </div>
+</aside>
+
+<div class="src-pop" id="srcPop" hidden></div>
+<div class="toast" id="toast" hidden></div>
+<div class="tooltip" id="tooltip" hidden></div>
+
+<script src="js/icons.js"></script>
+<script src="js/data.js"></script>
+<script src="js/indicators.js"></script>
+<script src="js/chart.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
